@@ -7,7 +7,20 @@
     "build": "tsc -b",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
+    "db:generate": "drizzle-kit generate --config=drizzle.config.ts",
+    "db:check": "drizzle-kit check --config=drizzle.config.ts",
+    "db:migrate:local": "wrangler d1 migrations apply huang_he_production --local",
+    "db:migrate:remote": "wrangler d1 migrations apply huang_he_production --remote",
+    "cf:typegen": "wrangler types",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.44.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.5",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.45.0"
   }
 }

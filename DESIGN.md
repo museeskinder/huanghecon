@@ -99,7 +99,7 @@ The accent is provisional until the logo is reduced to exact approved production
 
 1. Navigation
 2. Hero
-3. Top projects
+3. Top project
 4. Services
 5. Our Commitment/core values
 6. Client logos

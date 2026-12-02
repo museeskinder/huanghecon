@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "huang-he-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "huang_he_production",
+      "database_id": "a98e4421-4a7b-4bdf-9479-0512403584ec",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "touch-ui": {
+      "source": "tonone-ai/tonone",
+      "commit": "0d4eb53e6635e41470817b5e034d691ffbde413f",
+      "sourceType": "github",
+      "skillPath": "skills/touch-ui/SKILL.md",
+      "computedHash": "e04f6f0eb7d77d04c0f49a30ef14fb595aadad62d859b4c54747b8fd3733764d"
+    }
+  }
+}
