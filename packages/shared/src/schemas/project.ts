@@ -57,6 +57,28 @@ export const ProjectUpdateSchema = z
   .object(projectFields)
   .partial()
   .strict()
+  .superRefine((project, context) => {
+    const hasImageKey = Object.hasOwn(project, "coverImageKey");
+    const hasImageAlt = Object.hasOwn(project, "coverImageAlt");
+    if (hasImageKey !== hasImageAlt) {
+      context.addIssue({
+        code: "custom",
+        message: "Cover image and alternative text must be updated together.",
+        path: [hasImageKey ? "coverImageAlt" : "coverImageKey"],
+      });
+    }
+
+    if (
+      hasImageKey &&
+      Boolean(project.coverImageKey) !== Boolean(project.coverImageAlt)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "Cover image and alternative text must be provided together.",
+        path: ["coverImageAlt"],
+      });
+    }
+  })
   .refine((project) => Object.keys(project).length > 0, {
     message: "At least one project field must be provided.",
   });

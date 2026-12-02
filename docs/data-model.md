@@ -35,9 +35,19 @@ Services and core values are exported from `packages/shared/src/content/` and ar
 
 The API's `DB` binding in `apps/api/wrangler.jsonc` points to the `huang_he_production` D1 database. `createDb()` in `apps/api/src/db/client.ts` creates a schema-aware Drizzle client from that binding. `/health` performs a small D1 query so a successful response verifies database connectivity.
 
+- `PROJECT_IMAGES` binds the `huangheimages` R2 bucket. Project image object keys use `projects/{projectId}/cover.{jpg|png|webp}`, accept JPEG/PNG/WebP files up to 5 MB, and are only exposed through the public project image endpoint.
+- `EMAIL` is the Cloudflare Send Email binding. Contact email is configured at runtime using `CONTACT_SENDER_EMAIL` and `CONTACT_RECIPIENT_EMAIL`; the sender must be verified for the account.
+- Admin routes require Cloudflare Access JWT validation, configured with `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`.
+- Contact submissions require server-side Turnstile verification using the `TURNSTILE_SECRET_KEY` secret.
+
+Set `TURNSTILE_SECRET_KEY` using `wrangler secret put TURNSTILE_SECRET_KEY`. Configure `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `CONTACT_SENDER_EMAIL`, and `CONTACT_RECIPIENT_EMAIL` as Worker variables in Cloudflare (or in the ignored local `.dev.vars` file for local development). Admin routes fail closed until the Access values are set. Contact requests are not archived or emailed unless Turnstile verification succeeds; if email delivery fails after archival, the API reports that partial result explicitly.
+
+- `GET /api/projects` lists published projects; `?featured=true` limits the result to three featured projects.
+- `GET /api/projects/:slug`, `GET /api/testimonials`, and `GET /api/project-images/:projectId` provide public published content.
+- Cloudflare Access-protected `/api/admin` routes create, update, and delete projects/testimonials and upload project cover images.
+- `POST /api/contact` validates and verifies the form, archives it in D1, and sends it using Cloudflare Email.
+
 - Apply migrations locally: `pnpm --filter @huang-he/api db:migrate:local`
 - Apply migrations remotely: `pnpm --filter @huang-he/api db:migrate:remote`
 - Regenerate Worker binding types after config changes: `pnpm --filter @huang-he/api cf:typegen`
-
-An R2 bucket binding is not configured. The project image columns store object keys, but uploads and image serving must wait until R2 is enabled and a bucket is provisioned.
 

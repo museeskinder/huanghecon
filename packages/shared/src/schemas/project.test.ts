@@ -42,4 +42,18 @@ describe("ProjectCreateSchema", () => {
     ).toBe(false);
     expect(ProjectUpdateSchema.safeParse({}).success).toBe(false);
   });
+
+  it("requires cover image and alt text to change together", () => {
+    expect(
+      ProjectUpdateSchema.safeParse({
+        coverImageKey: "projects/id/cover.webp",
+      }).success,
+    ).toBe(false);
+    expect(
+      ProjectUpdateSchema.safeParse({
+        coverImageKey: null,
+        coverImageAlt: null,
+      }).success,
+    ).toBe(true);
+  });
 });
