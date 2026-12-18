@@ -21,6 +21,8 @@ const projectFields = {
   sortOrder: z.number().int().min(0).max(1_000_000),
 };
 
+const selectedTestimonialId = z.string().uuid().nullable();
+
 export const ProjectCreateSchema = z
   .object({
     ...projectFields,
@@ -54,7 +56,10 @@ export const ProjectCreateSchema = z
   });
 
 export const ProjectUpdateSchema = z
-  .object(projectFields)
+  .object({
+    ...projectFields,
+    selectedTestimonialId,
+  })
   .partial()
   .strict()
   .superRefine((project, context) => {
@@ -87,6 +92,7 @@ export const ProjectRecordSchema = z
   .object({
     id: z.string().min(1).max(64),
     ...projectFields,
+    selectedTestimonialId,
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })

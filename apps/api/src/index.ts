@@ -7,7 +7,7 @@ import {
   TestimonialUpdateSchema,
   z,
 } from "@huang-he/shared";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { createDb } from "./db/client.js";
 import {
@@ -16,6 +16,8 @@ import {
   testimonials,
 } from "./db/schema.js";
 import { accessAuth } from "./middleware/access.js";
+import { toPublicProject } from "./project-response.js";
+import { toPublicTestimonial } from "./testimonial-response.js";
 
 interface Bindings {
   ACCESS_AUD?: string;
@@ -73,26 +75,53 @@ app.get("/api/projects", async (c) => {
   if (featuredOnly) conditions.push(eq(projects.isFeatured, true));
 
   const rows = await createDb(c.env.DB)
-    .select()
+    .select({
+      project: projects,
+      testimonial: {
+        quote: testimonials.quote,
+        authorName: testimonials.authorName,
+        authorRole: testimonials.authorRole,
+        organization: testimonials.organization,
+      },
+    })
     .from(projects)
+    .leftJoin(
+      testimonials,
+      and(
+        eq(projects.selectedTestimonialId, testimonials.id),
+        eq(projects.id, testimonials.projectId),
+      ),
+    )
     .where(and(...conditions))
     .orderBy(desc(projects.isFeatured), asc(projects.sortOrder))
     .limit(featuredOnly ? Math.min(limit, 3) : limit);
 
   return c.json({
-    data: rows.map(({ coverImageKey, ...project }) => ({
-      ...project,
-      coverImageUrl: coverImageKey
-        ? `/api/project-images/${encodeURIComponent(project.id)}`
-        : null,
-    })),
+    data: rows.map(({ project, testimonial }) =>
+      toPublicProject(project, testimonial),
+    ),
   });
 });
 
 app.get("/api/projects/:slug", async (c) => {
   const [project] = await createDb(c.env.DB)
-    .select()
+    .select({
+      project: projects,
+      testimonial: {
+        quote: testimonials.quote,
+        authorName: testimonials.authorName,
+        authorRole: testimonials.authorRole,
+        organization: testimonials.organization,
+      },
+    })
     .from(projects)
+    .leftJoin(
+      testimonials,
+      and(
+        eq(projects.selectedTestimonialId, testimonials.id),
+        eq(projects.id, testimonials.projectId),
+      ),
+    )
     .where(
       and(
         eq(projects.slug, c.req.param("slug")),
@@ -102,14 +131,8 @@ app.get("/api/projects/:slug", async (c) => {
     .limit(1);
 
   if (!project) return c.json({ error: "Project not found." }, 404);
-  const { coverImageKey, ...publicProject } = project;
   return c.json({
-    data: {
-      ...publicProject,
-      coverImageUrl: coverImageKey
-        ? `/api/project-images/${encodeURIComponent(project.id)}`
-        : null,
-    },
+    data: toPublicProject(project.project, project.testimonial),
   });
 });
 
@@ -121,7 +144,9 @@ app.get("/api/testimonials", async (c) => {
     .orderBy(asc(testimonials.sortOrder))
     .limit(50);
 
-  return c.json({ data: rows });
+  return c.json({
+    data: rows.map(toPublicTestimonial),
+  });
 });
 
 app.get("/api/project-images/:projectId", async (c) => {
@@ -280,6 +305,25 @@ admin.patch(
       .where(eq(projects.id, id))
       .limit(1);
     if (!existing) return c.json({ error: "Project not found." }, 404);
+
+    if (changes.selectedTestimonialId) {
+      const [linkedTestimonial] = await db
+        .select({ id: testimonials.id })
+        .from(testimonials)
+        .where(
+          and(
+            eq(testimonials.id, changes.selectedTestimonialId),
+            eq(testimonials.projectId, id),
+          ),
+        )
+        .limit(1);
+      if (!linkedTestimonial) {
+        return c.json(
+          { error: "Selected testimonial must be linked to this project." },
+          400,
+        );
+      }
+    }
 
     if (
       (changes.coverImageKey !== undefined && changes.coverImageKey !== null) ||
@@ -442,36 +486,182 @@ admin.post(
   "/testimonials",
   zValidator("json", TestimonialCreateSchema),
   async (c) => {
-    const [testimonial] = await createDb(c.env.DB)
+    const values = c.req.valid("json");
+    const db = createDb(c.env.DB);
+    if (values.projectId) {
+      const [project] = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.id, values.projectId))
+        .limit(1);
+      if (!project) return c.json({ error: "Project not found." }, 404);
+    }
+
+    const id = crypto.randomUUID();
+    const [testimonial] = await db
       .insert(testimonials)
-      .values({ id: crypto.randomUUID(), ...c.req.valid("json") })
+      .values({ id, ...values })
       .returning();
-    return c.json({ data: testimonial }, 201);
+    let selectedForProject = false;
+    if (values.projectId) {
+      const [selectedProject] = await db
+        .update(projects)
+        .set({
+          selectedTestimonialId: id,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(
+          and(
+            eq(projects.id, values.projectId),
+            isNull(projects.selectedTestimonialId),
+          ),
+        )
+        .returning({ id: projects.id });
+      selectedForProject = Boolean(selectedProject);
+    }
+
+    return c.json(
+      { data: { ...testimonial, isSelectedForProject: selectedForProject } },
+      201,
+    );
   },
 );
+
+admin.get("/testimonials", async (c) => {
+  const projectId = c.req.query("projectId");
+  if (!projectId || !isUuid(projectId)) {
+    return c.json({ error: "A valid projectId query is required." }, 400);
+  }
+
+  const db = createDb(c.env.DB);
+  const [project] = await db
+    .select({
+      id: projects.id,
+      selectedTestimonialId: projects.selectedTestimonialId,
+    })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .limit(1);
+  if (!project) return c.json({ error: "Project not found." }, 404);
+
+  const rows = await db
+    .select()
+    .from(testimonials)
+    .where(eq(testimonials.projectId, projectId))
+    .orderBy(desc(testimonials.createdAt), desc(testimonials.id))
+    .limit(50);
+
+  return c.json({
+    data: rows.map((testimonial) => ({
+      ...testimonial,
+      isSelectedForProject: testimonial.id === project.selectedTestimonialId,
+    })),
+  });
+});
 
 admin.patch(
   "/testimonials/:id",
   zValidator("json", TestimonialUpdateSchema),
   async (c) => {
     const id = c.req.param("id");
-    const [testimonial] = await createDb(c.env.DB)
+    const changes = c.req.valid("json");
+    const db = createDb(c.env.DB);
+    const [existing] = await db
+      .select()
+      .from(testimonials)
+      .where(eq(testimonials.id, id))
+      .limit(1);
+    if (!existing) return c.json({ error: "Testimonial not found." }, 404);
+
+    const nextProjectId =
+      "projectId" in changes ? changes.projectId : existing.projectId;
+    if (nextProjectId) {
+      const [project] = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.id, nextProjectId))
+        .limit(1);
+      if (!project) return c.json({ error: "Project not found." }, 404);
+    }
+
+    const [testimonial] = await db
       .update(testimonials)
       .set({
-        ...c.req.valid("json"),
+        ...changes,
         updatedAt: new Date().toISOString(),
       })
       .where(eq(testimonials.id, id))
       .returning();
     if (!testimonial) return c.json({ error: "Testimonial not found." }, 404);
-    return c.json({ data: testimonial });
+
+    const projectChanged = nextProjectId !== existing.projectId;
+    if (projectChanged && existing.projectId) {
+      await db
+        .update(projects)
+        .set({
+          selectedTestimonialId: null,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(
+          and(
+            eq(projects.id, existing.projectId),
+            eq(projects.selectedTestimonialId, id),
+          ),
+        );
+    }
+
+    let selectedForProject = false;
+    if (projectChanged && nextProjectId) {
+      const [selectedProject] = await db
+        .update(projects)
+        .set({
+          selectedTestimonialId: id,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(
+          and(
+            eq(projects.id, nextProjectId),
+            isNull(projects.selectedTestimonialId),
+          ),
+        )
+        .returning({ id: projects.id });
+      selectedForProject = Boolean(selectedProject);
+    } else if (nextProjectId) {
+      const [project] = await db
+        .select({ selectedTestimonialId: projects.selectedTestimonialId })
+        .from(projects)
+        .where(eq(projects.id, nextProjectId))
+        .limit(1);
+      selectedForProject = project?.selectedTestimonialId === id;
+    }
+
+    return c.json({
+      data: { ...testimonial, isSelectedForProject: selectedForProject },
+    });
   },
 );
 
 admin.delete("/testimonials/:id", async (c) => {
-  const [testimonial] = await createDb(c.env.DB)
+  const db = createDb(c.env.DB);
+  const id = c.req.param("id");
+  const [existing] = await db
+    .select({ id: testimonials.id })
+    .from(testimonials)
+    .where(eq(testimonials.id, id))
+    .limit(1);
+  if (!existing) return c.json({ error: "Testimonial not found." }, 404);
+
+  await db
+    .update(projects)
+    .set({
+      selectedTestimonialId: null,
+      updatedAt: new Date().toISOString(),
+    })
+    .where(eq(projects.selectedTestimonialId, id));
+
+  const [testimonial] = await db
     .delete(testimonials)
-    .where(eq(testimonials.id, c.req.param("id")))
+    .where(eq(testimonials.id, id))
     .returning({ id: testimonials.id });
   if (!testimonial) return c.json({ error: "Testimonial not found." }, 404);
   return c.body(null, 204);

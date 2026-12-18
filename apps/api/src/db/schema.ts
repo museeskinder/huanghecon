@@ -20,6 +20,7 @@ export const projects = sqliteTable(
     description: text("description").notNull(),
     coverImageKey: text("cover_image_key"),
     coverImageAlt: text("cover_image_alt"),
+    selectedTestimonialId: text("selected_testimonial_id"),
     isFeatured: integer("is_featured", { mode: "boolean" })
       .notNull()
       .default(false),
@@ -36,6 +37,9 @@ export const projects = sqliteTable(
   },
   (table) => [
     uniqueIndex("projects_slug_unique").on(table.slug),
+    uniqueIndex("projects_selected_testimonial_unique").on(
+      table.selectedTestimonialId,
+    ),
     index("projects_public_order_idx").on(
       table.status,
       table.isFeatured,
@@ -60,6 +64,9 @@ export const testimonials = sqliteTable(
   "testimonials",
   {
     id: text("id").primaryKey(),
+    projectId: text("project_id").references(() => projects.id, {
+      onDelete: "set null",
+    }),
     quote: text("quote").notNull(),
     authorName: text("author_name").notNull(),
     authorRole: text("author_role").notNull(),
@@ -76,6 +83,10 @@ export const testimonials = sqliteTable(
       .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
   },
   (table) => [
+    index("testimonials_project_created_idx").on(
+      table.projectId,
+      table.createdAt,
+    ),
     index("testimonials_public_order_idx").on(
       table.status,
       table.sortOrder,

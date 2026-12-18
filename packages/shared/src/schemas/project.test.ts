@@ -56,4 +56,19 @@ describe("ProjectCreateSchema", () => {
       }).success,
     ).toBe(true);
   });
+
+  it("allows an optional selected testimonial when updating a project", () => {
+    expect(
+      ProjectUpdateSchema.safeParse({
+        selectedTestimonialId: "5d5ef916-11fb-40de-a65d-488724a03e2a",
+      }).success,
+    ).toBe(true);
+    expect(
+      ProjectUpdateSchema.safeParse({ selectedTestimonialId: null }).success,
+    ).toBe(true);
+    expect(
+      ProjectUpdateSchema.safeParse({ selectedTestimonialId: "not-a-uuid" })
+        .success,
+    ).toBe(false);
+  });
 });
