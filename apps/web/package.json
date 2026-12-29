@@ -4,13 +4,24 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b",
+    "build": "tsc -b && vite build",
     "lint": "eslint .",
     "typecheck": "tsc -b",
     "test": "vitest run --passWithNoTests",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^7.3.8",
     "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "@huang-he/shared": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

@@ -1,0 +1,11 @@
+construction-site.jpg and site-work.jpg are generic Unsplash construction photos
+used as illustrative industry imagery. They are not photographs of Huang He's
+projects, staff, or equipment. Replace them with approved company photography
+before presenting them as company work.
+
+Sources:
+- https://images.unsplash.com/photo-1541888946425-d81bb19240f5
+- https://images.unsplash.com/photo-1504307651254-35680f356dfd
+
+Manrope web fonts are bundled under the SIL Open Font License; see
+apps/web/assets/fonts/OFL.txt.
