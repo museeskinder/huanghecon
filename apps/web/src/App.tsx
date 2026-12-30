@@ -8,11 +8,38 @@ import {
   z,
 } from "@huang-he/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CTAButtons } from "./CTAButtons.js";
+import { HomeBlink } from "./HomeBlink.js";
+import { ImageMarquee, type ImageMarqueeImage } from "./ImageMarquee.js";
+import { LinkedInIconLink } from "./LinkedInIconLink.js";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ?? "";
 const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() ?? "";
 const phone = "+251 911 215 794";
 const whatsappHref = `https://wa.me/${phone.replace(/\D/g, "")}`;
+
+const aboutImages = [
+  {
+    src: "/media/site-work.jpg",
+    alt: "Illustrative construction crew working at a building site",
+  },
+  {
+    src: "/media/about-roadwork.jpg",
+    alt: "Illustrative road construction site with paving equipment",
+  },
+  {
+    src: "/media/about-metro.jpg",
+    alt: "Illustrative urban infrastructure construction site",
+  },
+  {
+    src: "/media/about-asphalt.jpg",
+    alt: "Illustrative close-up of asphalt paving machinery",
+  },
+  {
+    src: "/media/construction-site.jpg",
+    alt: "Illustrative construction team working on a building foundation",
+  },
+] satisfies readonly ImageMarqueeImage[];
 
 const ProjectTestimonialSchema = z.object({
   quote: z.string(),
@@ -120,51 +147,9 @@ function PlusIcon({ expanded }: { expanded: boolean }) {
 }
 
 function AvailabilityBadge() {
-  const blinkRef = useRef<HTMLImageElement>(null);
-
-  useEffect(() => {
-    const icon = blinkRef.current;
-    if (!icon || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
-    let intersects = false;
-    const updatePlayback = () => {
-      icon.style.animationPlayState =
-        intersects && document.visibilityState === "visible"
-          ? "running"
-          : "paused";
-    };
-    const observer =
-      typeof IntersectionObserver === "undefined"
-        ? null
-        : new IntersectionObserver((entries) => {
-            intersects = entries[0]?.isIntersecting ?? false;
-            updatePlayback();
-          });
-
-    if (observer) {
-      observer.observe(icon);
-    } else {
-      intersects = true;
-    }
-    document.addEventListener("visibilitychange", updatePlayback);
-    updatePlayback();
-
-    return () => {
-      observer?.disconnect();
-      document.removeEventListener("visibilitychange", updatePlayback);
-    };
-  }, []);
-
   return (
     <span className="availability-badge">
-      <img
-        alt=""
-        className="availability-badge__blink"
-        ref={blinkRef}
-        src="/brand/home-blink.svg"
-      />
+      <HomeBlink className="availability-badge__blink" />
       <span>Available for work</span>
     </span>
   );
@@ -333,9 +318,7 @@ function App() {
               </a>
             ))}
           </nav>
-          <a className="header-cta" href="#contact">
-            Work with us <ArrowIcon />
-          </a>
+          <LinkedInIconLink href="#" />
         </header>
 
         <div className="hero__content">
@@ -352,17 +335,7 @@ function App() {
               public and private projects across Ethiopia.
             </p>
             <div className="hero__actions">
-              <a className="button button--outline-light" href="#contact">
-                Work with us <ArrowIcon />
-              </a>
-              <a
-                className="button button--green"
-                href={whatsappHref}
-                rel="noreferrer"
-                target="_blank"
-              >
-                Message on WhatsApp <ArrowIcon />
-              </a>
+              <CTAButtons workHref="#contact" whatsAppHref={whatsappHref} />
             </div>
           </div>
           <a className="hero__scroll" href="#about">
@@ -391,36 +364,30 @@ function App() {
           </div>
 
           <div className="about__image-row" data-reveal>
-            <figure className="about__photo">
-              <img
-                alt="Construction crew at a work site; illustrative photography"
-                loading="lazy"
-                src="/media/site-work.jpg"
-              />
-              <figcaption>Illustrative construction-site photography</figcaption>
-            </figure>
-            <div className="about__facts" aria-label="Company facts">
-              <article className="fact">
-                <span className="fact__value">2011 E.C.</span>
-                <h3>Established</h3>
-                <p>Addis Ababa, Ethiopia</p>
-              </article>
-              <article className="fact">
-                <span className="fact__value">06</span>
-                <h3>Service divisions</h3>
-                <p>Building, infrastructure, earthwork, and rental</p>
-              </article>
-              <article className="fact">
-                <span className="fact__value">07</span>
-                <h3>Core values</h3>
-                <p>Quality, safety, and responsible delivery</p>
-              </article>
-              <article className="fact fact--location">
-                <span className="fact__value">Ethiopia</span>
-                <h3>Service area</h3>
-                <p>Addis Ababa and other project locations</p>
-              </article>
-            </div>
+            <ImageMarquee images={aboutImages} />
+          </div>
+
+          <div className="about__facts" aria-label="Company facts" data-reveal>
+            <article className="fact">
+              <span className="fact__value">2011 E.C.</span>
+              <h3>Established</h3>
+              <p>Addis Ababa, Ethiopia</p>
+            </article>
+            <article className="fact">
+              <span className="fact__value">06</span>
+              <h3>Service divisions</h3>
+              <p>Building, infrastructure, earthwork, and rental</p>
+            </article>
+            <article className="fact">
+              <span className="fact__value">07</span>
+              <h3>Core values</h3>
+              <p>Quality, safety, and responsible delivery</p>
+            </article>
+            <article className="fact fact--location">
+              <span className="fact__value">Ethiopia</span>
+              <h3>Service area</h3>
+              <p>Addis Ababa and other project locations</p>
+            </article>
           </div>
 
           <div className="about__management" data-reveal>

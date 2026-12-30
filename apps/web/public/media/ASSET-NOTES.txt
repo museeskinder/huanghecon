@@ -7,5 +7,17 @@ Sources:
 - https://images.unsplash.com/photo-1541888946425-d81bb19240f5
 - https://images.unsplash.com/photo-1504307651254-35680f356dfd
 
+Additional illustrative images used by the About marquee:
+- about-asphalt.jpg: "Asphalt construction machinery site", Rawpixel via
+  Openverse, CC0 1.0. Source: https://www.rawpixel.com/image/9658622/construction
+- about-metro.jpg: "View over the long construction site" (Amsterdam metro),
+  Amsterdam free photos & pictures of the Dutch city, CC0 1.0.
+  Source: https://www.flickr.com/photos/104736837@N03/11295891426
+- about-roadwork.jpg: "Road construction site", Raj Shrestha, WordPress Photos,
+  CC0 1.0. Source: https://wordpress.org/photos/photo/1976666b44/
+
+These are generic illustrative images, not Huang He's projects, staff,
+equipment, or facilities.
+
 Manrope web fonts are bundled under the SIL Open Font License; see
 apps/web/assets/fonts/OFL.txt.

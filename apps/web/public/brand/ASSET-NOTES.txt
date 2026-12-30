@@ -1,7 +1,6 @@
 These vectors are exported from the approved Figma landing-page design:
 - nav-logo-symbol.svg: Nav Logo symbol, inside node 206:1876.
-- home-blink.svg: home blink - prototype, node 62:1670.
 
-Keep the white logo vector and indicator colors as exported. The badge pulse
-uses the prototype's 500ms ease-in-out transition in each direction, alternating
-between 10% and full opacity. It pauses offscreen and when the browser tab is hidden.
+Keep the white logo vector as exported. The HomeBlink React component in
+apps/web/src/HomeBlink.tsx recreates the prototype's three-circle animation
+with CSS keyframes.
