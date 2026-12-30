@@ -26,6 +26,7 @@ The selected Figma frame uses a near-black hero with construction photography, c
 
 - Dark split hero, with headline and actions on the left and construction imagery on the right.
 - About section with concise company history, image, management, and verified company facts.
+- About image marquee: linear desktop loop pauses on hover; at widths below 770px, show a one-image carousel spanning the about text width. Borderless company facts animate once at 20% viewport visibility: counters use a synced 750ms ease-out, while the Ethiopia reveal uses a 650ms transition after a 100ms delay. Reduced-motion users see final values immediately.
 - Services section with a large image and expandable service list.
 - Project cards populated only from published API records; show a content placeholder when no verified projects exist.
 - Dark core-values carousel, followed by client identity and testimonial sections.
@@ -82,8 +83,9 @@ The accent is sampled from the Figma reference; confirm it against exact source 
 - Secondary CTA: transparent surface with a 1px light border.
 - Icon controls: compact, circular or square, minimum 44px touch target.
 - Cards: flat or lightly elevated, strong image crop, 8-12px radius.
+- Tablet/mobile work CTA: 181 x 54 px glass pill with a right-to-left circular white sweep, stationary dual-tone label, and rotating arrow; use over a dark surface for contrast.
 - Form fields: light surface, 1px line, 48px minimum height, clear focus/error states.
-- Navigation: fixed or sticky only if it remains unobtrusive; desktop links remain compact.
+- Navigation: full-width fixed bar transparent at the top and ink-glass once the hero badge nears the header; opening the tablet/mobile menu gives the full-width bar and edge-to-edge, full-height dropdown a matching ink-glass surface without dividers. Use sharp-corner links in every menu state and a green hash-active link, collapse the wordmark and subtly scale the logo mark while open, keep LinkedIn in the desktop bar, and move it into the dropdown at tablet/mobile widths.
 
 ### Motion
 
@@ -96,7 +98,7 @@ The accent is sampled from the Figma reference; confirm it against exact source 
 
 - 320-389px: one-column layout, 20px gutters, stacked CTA, full-width cards.
 - 390-767px: one-column layout, 20-24px gutters, vertical service/project cards.
-- 768-1023px: 2-column cards, wider copy blocks, tablet navigation may collapse.
+- 768-1023px: 2-column cards, wider copy blocks; collapse navigation to a burger through 820px.
 - 1024px+: full navigation, 3-column service/project grids where content permits.
 
 ## Required Page Sections

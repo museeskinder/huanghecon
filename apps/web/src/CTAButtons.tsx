@@ -3,7 +3,7 @@ type CTAButtonsProps = {
   whatsAppHref: string;
 };
 
-function CTAArrow() {
+export function CTAArrow() {
   return (
     <svg
       aria-hidden="true"

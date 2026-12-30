@@ -7,11 +7,18 @@ import {
   TestimonialRecordSchema,
   z,
 } from "@huang-he/shared";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type Ref,
+} from "react";
 import { CTAButtons } from "./CTAButtons.js";
 import { HomeBlink } from "./HomeBlink.js";
 import { ImageMarquee, type ImageMarqueeImage } from "./ImageMarquee.js";
 import { LinkedInIconLink } from "./LinkedInIconLink.js";
+import { WorkWithUsCTA } from "./WorkWithUsCTA.js";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ?? "";
 const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() ?? "";
@@ -146,12 +153,151 @@ function PlusIcon({ expanded }: { expanded: boolean }) {
   );
 }
 
-function AvailabilityBadge() {
+function AvailabilityBadge({
+  elementRef,
+}: {
+  elementRef: Ref<HTMLSpanElement>;
+}) {
   return (
-    <span className="availability-badge">
+    <span className="availability-badge" ref={elementRef}>
       <HomeBlink className="availability-badge__blink" />
       <span>Available for work</span>
     </span>
+  );
+}
+
+function AboutFacts() {
+  const factsRef = useRef<HTMLDivElement>(null);
+  const [hasStarted, setHasStarted] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [progress, setProgress] = useState(() => (hasStarted ? 1 : 0));
+
+  useEffect(() => {
+    const facts = factsRef.current;
+    if (!facts) return;
+
+    const motionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
+    if (motionQuery.matches || !("IntersectionObserver" in window)) {
+      setHasStarted(true);
+      setProgress(1);
+      return;
+    }
+
+    let frame = 0;
+    let started = false;
+    let observer: IntersectionObserver | null = null;
+    const startAnimation = () => {
+      if (started) return;
+      started = true;
+      setHasStarted(true);
+      observer?.disconnect();
+      const startTime = performance.now();
+      const animate = (now: number) => {
+        const t = Math.min((now - startTime) / 750, 1);
+        setProgress(1 - Math.pow(1 - t, 3));
+        if (t < 1) {
+          frame = window.requestAnimationFrame(animate);
+        }
+      };
+
+      frame = window.requestAnimationFrame(animate);
+    };
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries.some(
+            (entry) => entry.isIntersecting && entry.intersectionRatio >= 0.2,
+          )
+        ) {
+          startAnimation();
+        }
+      },
+      { threshold: 0.2 },
+    );
+
+    const handleMotionChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) return;
+      started = true;
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      setHasStarted(true);
+      setProgress(1);
+    };
+
+    const rect = facts.getBoundingClientRect();
+    const visibleWidth = Math.max(
+      0,
+      Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0),
+    );
+    const visibleHeight = Math.max(
+      0,
+      Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0),
+    );
+    const isAlreadyVisible =
+      rect.width > 0 &&
+      rect.height > 0 &&
+      (visibleWidth * visibleHeight) / (rect.width * rect.height) >= 0.2;
+
+    if (isAlreadyVisible) {
+      startAnimation();
+    } else {
+      observer.observe(facts);
+    }
+    motionQuery.addEventListener("change", handleMotionChange);
+
+    return () => {
+      observer?.disconnect();
+      motionQuery.removeEventListener("change", handleMotionChange);
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const establishedYear = Math.round(2011 * progress);
+  const divisionCount = String(Math.round(6 * progress)).padStart(2, "0");
+  const coreValueCount = String(Math.round(7 * progress)).padStart(2, "0");
+
+  return (
+    <div
+      aria-label="Company facts"
+      className="about__facts"
+      data-reveal
+      data-stats-animated={hasStarted ? "true" : undefined}
+      ref={factsRef}
+    >
+      <article className="fact">
+        <span aria-label="2011 E.C." className="fact__value">
+          {establishedYear} E.C.
+        </span>
+        <h3>Established</h3>
+        <p>Addis Ababa, Ethiopia</p>
+      </article>
+      <article className="fact">
+        <span aria-label="06" className="fact__value">
+          {divisionCount}
+        </span>
+        <h3>Service divisions</h3>
+        <p>Building, infrastructure, earthwork, and rental</p>
+      </article>
+      <article className="fact">
+        <span aria-label="07" className="fact__value">
+          {coreValueCount}
+        </span>
+        <h3>Core values</h3>
+        <p>Quality, safety, and responsible delivery</p>
+      </article>
+      <article className="fact fact--location">
+        <span className="fact__value fact__value--reveal">
+          <span>Ethiopia</span>
+        </span>
+        <h3>Service area</h3>
+        <p>Addis Ababa and other project locations</p>
+      </article>
+    </div>
   );
 }
 
@@ -218,8 +364,44 @@ function App() {
   const [testimonialPage, setTestimonialPage] = useState(0);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [headerGlassActive, setHeaderGlassActive] = useState(false);
+  const [activeNavHref, setActiveNavHref] = useState(() =>
+    typeof window === "undefined" ? "" : window.location.hash,
+  );
+  const siteHeaderRef = useRef<HTMLElement>(null);
+  const availabilityBadgeRef = useRef<HTMLSpanElement>(null);
 
   useSectionReveals();
+
+  useEffect(() => {
+    const updateHeaderGlass = () => {
+      const header = siteHeaderRef.current;
+      const badge = availabilityBadgeRef.current;
+      if (!header || !badge) return;
+
+      const activationPoint = header.getBoundingClientRect().bottom + 20;
+      setHeaderGlassActive(
+        badge.getBoundingClientRect().top <= activationPoint,
+      );
+    };
+
+    updateHeaderGlass();
+    window.addEventListener("scroll", updateHeaderGlass, { passive: true });
+    window.addEventListener("resize", updateHeaderGlass);
+
+    return () => {
+      window.removeEventListener("scroll", updateHeaderGlass);
+      window.removeEventListener("resize", updateHeaderGlass);
+    };
+  }, []);
+
+  useEffect(() => {
+    const updateActiveNavHref = () =>
+      setActiveNavHref(window.location.hash);
+
+    window.addEventListener("hashchange", updateActiveNavHref);
+    return () => window.removeEventListener("hashchange", updateActiveNavHref);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -272,6 +454,65 @@ function App() {
 
   return (
     <>
+      <header
+        className={`site-header${headerGlassActive ? " site-header--scrolled" : ""}${
+          menuOpen ? " site-header--menu-open" : ""
+        }`}
+        ref={siteHeaderRef}
+      >
+        <div className="site-header__inner">
+          <a
+            aria-label="Huang He Construction and Trade home"
+            className="brand"
+            href="#home"
+            onClick={handleNavClick}
+          >
+            <span className="brand__symbol-frame">
+              <img alt="" src="/brand/nav-logo-symbol.svg" />
+            </span>
+            <span className="brand__name">Huang - He</span>
+          </a>
+
+          <button
+            aria-controls="main-navigation"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+            className={`menu-toggle${menuOpen ? " menu-toggle--open" : ""}`}
+            onClick={() => setMenuOpen((open) => !open)}
+            type="button"
+          >
+            <span />
+            <span />
+            <span />
+          </button>
+
+          <nav
+            aria-label="Main navigation"
+            className={`main-nav${menuOpen ? " main-nav--open" : ""}`}
+            id="main-navigation"
+          >
+            {navItems.map((item) => (
+              <a
+                aria-current={
+                  activeNavHref === item.href ? "location" : undefined
+                }
+                href={item.href}
+                key={item.href}
+                onClick={handleNavClick}
+              >
+                {item.label}
+              </a>
+            ))}
+            <LinkedInIconLink
+              href="#"
+              label="LinkedIn"
+              onClick={handleNavClick}
+            />
+          </nav>
+          <LinkedInIconLink href="#" />
+        </div>
+      </header>
+
       <section className="hero" id="home">
         <div className="hero-photo">
           <img
@@ -281,49 +522,10 @@ function App() {
             src="/media/construction-site.jpg"
           />
         </div>
-        <header className="site-header">
-          <a
-            aria-label="Huang He Construction and Trade home"
-            className="brand"
-            href="#home"
-            onClick={handleNavClick}
-          >
-            <span className="brand__symbol-frame">
-              <img
-                alt=""
-                src="/brand/nav-logo-symbol.svg"
-              />
-            </span>
-            <span className="brand__name">Huang - He</span>
-          </a>
-
-          <button
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-            className={`menu-toggle${menuOpen ? " menu-toggle--open" : ""}`}
-            onClick={() => setMenuOpen((open) => !open)}
-            type="button"
-          >
-            <span />
-            <span />
-          </button>
-
-          <nav
-            aria-label="Main navigation"
-            className={`main-nav${menuOpen ? " main-nav--open" : ""}`}
-          >
-            {navItems.map((item) => (
-              <a href={item.href} key={item.href} onClick={handleNavClick}>
-                {item.label}
-              </a>
-            ))}
-          </nav>
-          <LinkedInIconLink href="#" />
-        </header>
 
         <div className="hero__content">
           <div className="hero__copy">
-            <AvailabilityBadge />
+            <AvailabilityBadge elementRef={availabilityBadgeRef} />
             <h1>
               Building the Future,
               <br />
@@ -335,6 +537,10 @@ function App() {
               public and private projects across Ethiopia.
             </p>
             <div className="hero__actions">
+              <WorkWithUsCTA
+                className="work-with-us-cta--responsive"
+                href="#contact"
+              />
               <CTAButtons workHref="#contact" whatsAppHref={whatsappHref} />
             </div>
           </div>
@@ -367,28 +573,7 @@ function App() {
             <ImageMarquee images={aboutImages} />
           </div>
 
-          <div className="about__facts" aria-label="Company facts" data-reveal>
-            <article className="fact">
-              <span className="fact__value">2011 E.C.</span>
-              <h3>Established</h3>
-              <p>Addis Ababa, Ethiopia</p>
-            </article>
-            <article className="fact">
-              <span className="fact__value">06</span>
-              <h3>Service divisions</h3>
-              <p>Building, infrastructure, earthwork, and rental</p>
-            </article>
-            <article className="fact">
-              <span className="fact__value">07</span>
-              <h3>Core values</h3>
-              <p>Quality, safety, and responsible delivery</p>
-            </article>
-            <article className="fact fact--location">
-              <span className="fact__value">Ethiopia</span>
-              <h3>Service area</h3>
-              <p>Addis Ababa and other project locations</p>
-            </article>
-          </div>
+          <AboutFacts />
 
           <div className="about__management" data-reveal>
             <span>Management</span>
@@ -763,9 +948,13 @@ function App() {
             <span className="pill-label">FAQs</span>
             <h2 id="faq-title">Answers to help you plan the next step.</h2>
             <p>Have another question? Send the team an inquiry.</p>
-            <a className="text-link" href="#contact">
+            <a className="text-link faq__text-link" href="#contact">
               Get in touch <ArrowIcon />
             </a>
+            <WorkWithUsCTA
+              className="faq__work-cta work-with-us-cta--dark-surface"
+              href="#contact"
+            />
           </div>
           <div className="faq-list" data-reveal>
             {faqs.map((item, index) => {

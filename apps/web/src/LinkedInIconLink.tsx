@@ -1,10 +1,23 @@
+import type { MouseEventHandler } from "react";
+
 type LinkedInIconLinkProps = {
   href: string;
+  label?: string;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
-export function LinkedInIconLink({ href }: LinkedInIconLinkProps) {
+export function LinkedInIconLink({
+  href,
+  label,
+  onClick,
+}: LinkedInIconLinkProps) {
   return (
-    <a aria-label="LinkedIn" className="linkedin-icon-link" href={href}>
+    <a
+      aria-label={label ?? "LinkedIn"}
+      className={`linkedin-icon-link${label ? " linkedin-icon-link--labeled" : ""}`}
+      href={href}
+      onClick={onClick}
+    >
       <svg
         aria-hidden="true"
         focusable="false"
@@ -27,6 +40,7 @@ export function LinkedInIconLink({ href }: LinkedInIconLinkProps) {
           transform="translate(4.45 4.47) scale(1.153 1.155) translate(-3.275 -3.309)"
         />
       </svg>
+      {label && <span>{label}</span>}
     </a>
   );
 }
