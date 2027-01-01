@@ -3,21 +3,26 @@ import {
   coreValues,
   ContactRequestSchema,
   ProjectRecordSchema,
-  services,
   TestimonialRecordSchema,
   z,
 } from "@huang-he/shared";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
   type Ref,
 } from "react";
 import { CTAButtons } from "./CTAButtons.js";
+import {
+  ClientLogoMarquee,
+  type ClientLogo,
+} from "./ClientLogoMarquee.js";
 import { HomeBlink } from "./HomeBlink.js";
 import { ImageMarquee, type ImageMarqueeImage } from "./ImageMarquee.js";
 import { LinkedInIconLink } from "./LinkedInIconLink.js";
+import { ServicesSelector } from "./ServicesSelector.js";
 import { WorkWithUsCTA } from "./WorkWithUsCTA.js";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ?? "";
@@ -47,6 +52,41 @@ const aboutImages = [
     alt: "Illustrative construction team working on a building foundation",
   },
 ] satisfies readonly ImageMarqueeImage[];
+
+const clientLogos = [
+  {
+    name: "AVIC INTL",
+    alt: "AVIC International logo",
+    src: "/logos/avic-intl.png",
+  },
+  {
+    name: "CCCC",
+    alt: "China Communications Construction Company logo",
+    src: "/logos/cccc.png",
+  },
+  {
+    name: "Max Construction PLC",
+    alt: "Max Construction PLC logo",
+    src: "/logos/max-construction.png",
+  },
+  {
+    name: "China Jiangsu International",
+    alt: "China Jiangsu International logo",
+    src: "/logos/china-jiangsu-international.png",
+  },
+  {
+    name: "EEC",
+    alt: "EEC logo",
+    src: "/logos/eec.png",
+  },
+  {
+    name: "Hui Chen General Contractor",
+    wordmark: {
+      primary: "Hui Chen",
+      secondary: "General Contractor",
+    },
+  },
+] satisfies readonly ClientLogo[];
 
 const ProjectTestimonialSchema = z.object({
   quote: z.string(),
@@ -112,12 +152,6 @@ const faqs = [
   },
 ];
 
-function getCoreValue(index: number) {
-  const value = coreValues[index];
-  if (!value) throw new Error(`Core value index ${index} is out of range.`);
-  return value;
-}
-
 const navItems = [
   { href: "#about", label: "About us" },
   { href: "#services", label: "Services" },
@@ -126,6 +160,362 @@ const navItems = [
   { href: "#faq", label: "FAQs" },
   { href: "#contact", label: "Contact" },
 ];
+
+type CoreValuePose = {
+  x: number;
+  y: number;
+  visible: boolean;
+};
+
+const desktopCoreValuePoses: readonly (readonly CoreValuePose[])[] = [
+  [
+    { x: 523, y: 43, visible: true },
+    { x: 760, y: 78, visible: true },
+    { x: 879, y: 206, visible: true },
+    { x: 973, y: 421, visible: false },
+    { x: 160, y: 275, visible: true },
+    { x: 160, y: 158, visible: true },
+    { x: 300, y: 80, visible: true },
+  ],
+  [
+    { x: 308, y: 83, visible: true },
+    { x: 568, y: 24, visible: true },
+    { x: 837, y: 82, visible: true },
+    { x: 973, y: 196, visible: true },
+    { x: 949, y: 462, visible: false },
+    { x: 174, y: 311, visible: true },
+    { x: 174, y: 183, visible: true },
+  ],
+  [
+    { x: 165, y: 218, visible: true },
+    { x: 270, y: 91, visible: true },
+    { x: 539, y: 13, visible: true },
+    { x: 808, y: 114, visible: true },
+    { x: 973, y: 260, visible: true },
+    { x: 981, y: 506, visible: false },
+    { x: 165, y: 341, visible: true },
+  ],
+  [
+    { x: 973, y: 492, visible: false },
+    { x: 180, y: 221, visible: true },
+    { x: 282, y: 91, visible: true },
+    { x: 544, y: 14, visible: true },
+    { x: 813, y: 91, visible: true },
+    { x: 932, y: 214, visible: true },
+    { x: 180, y: 354, visible: true },
+  ],
+  [
+    { x: 973, y: 492, visible: false },
+    { x: 159, y: 342, visible: true },
+    { x: 159, y: 214, visible: true },
+    { x: 285, y: 91, visible: true },
+    { x: 523, y: 0, visible: true },
+    { x: 805, y: 91, visible: true },
+    { x: 963, y: 235, visible: true },
+  ],
+  [
+    { x: 901, y: 254, visible: true },
+    { x: 1036, y: 525, visible: false },
+    { x: 146, y: 365, visible: true },
+    { x: 146, y: 241, visible: true },
+    { x: 285, y: 113, visible: true },
+    { x: 539, y: 12, visible: true },
+    { x: 796, y: 112, visible: true },
+  ],
+  [
+    { x: 805, y: 116, visible: true },
+    { x: 902, y: 249, visible: true },
+    { x: 986, y: 511, visible: false },
+    { x: 168, y: 365, visible: true },
+    { x: 168, y: 241, visible: true },
+    { x: 273, y: 116, visible: true },
+    { x: 523, y: 31, visible: true },
+  ],
+];
+
+type CompactCoreValuePose = {
+  valueIndex: number;
+  x: number;
+  y: number;
+};
+
+const compactCoreValuePoses: readonly (readonly CompactCoreValuePose[])[] = [
+  [
+    { valueIndex: 6, x: 34, y: 159 },
+    { valueIndex: 0, x: 243, y: 91 },
+    { valueIndex: 1, x: 436, y: 159 },
+  ],
+  [
+    { valueIndex: 0, x: 34, y: 159 },
+    { valueIndex: 1, x: 234, y: 83 },
+    { valueIndex: 2, x: 452, y: 159 },
+  ],
+  [
+    { valueIndex: 1, x: 34, y: 159 },
+    { valueIndex: 2, x: 234, y: 84 },
+    { valueIndex: 3, x: 452, y: 159 },
+  ],
+  [
+    { valueIndex: 2, x: 34, y: 159 },
+    { valueIndex: 3, x: 234, y: 83 },
+    { valueIndex: 4, x: 452, y: 159 },
+  ],
+  [
+    { valueIndex: 3, x: 34, y: 159 },
+    { valueIndex: 4, x: 234, y: 84 },
+    { valueIndex: 5, x: 452, y: 159 },
+  ],
+  [
+    { valueIndex: 4, x: 34, y: 159 },
+    { valueIndex: 5, x: 234, y: 83 },
+    { valueIndex: 6, x: 454, y: 159 },
+  ],
+  [
+    { valueIndex: 5, x: 36, y: 159 },
+    { valueIndex: 6, x: 235, y: 83 },
+    { valueIndex: 0, x: 452, y: 159 },
+  ],
+];
+
+function getCoreValueTitle(index: number) {
+  const value = coreValues[index];
+  if (!value) throw new Error(`Core value index ${index} is out of range.`);
+  return index === 6 ? "Improvement" : value.title;
+}
+
+function getCoreValueDescription(index: number) {
+  const value = coreValues[index];
+  if (!value) throw new Error(`Core value index ${index} is out of range.`);
+  return value.description;
+}
+
+function getCircularDistance(left: number, right: number) {
+  const distance = Math.abs(left - right);
+  return Math.min(distance, coreValues.length - distance);
+}
+
+function CoreValuesCarousel() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [previousIndex, setPreviousIndex] = useState(0);
+  const [isCompact, setIsCompact] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 1023px)").matches,
+  );
+  const [stageScale, setStageScale] = useState(1);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const referenceWidth = isCompact ? 768 : 1347;
+  const compactTextScale = Math.min(1, stageScale / (350 / 768));
+  const currentDesktopPoses = desktopCoreValuePoses[activeIndex];
+  const previousDesktopPoses = desktopCoreValuePoses[previousIndex];
+  const currentCompactPoses = compactCoreValuePoses[activeIndex];
+  const previousCompactPoses = compactCoreValuePoses[previousIndex];
+
+  if (
+    !currentDesktopPoses ||
+    !previousDesktopPoses ||
+    !currentCompactPoses ||
+    !previousCompactPoses
+  ) {
+    throw new Error("Core value carousel pose data is incomplete.");
+  }
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const updateLayout = () => setIsCompact(query.matches);
+    query.addEventListener("change", updateLayout);
+    return () => query.removeEventListener("change", updateLayout);
+  }, []);
+
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setStageScale(entry.contentRect.width / referenceWidth);
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [referenceWidth]);
+
+  function selectValue(nextIndex: number) {
+    if (
+      nextIndex < 0 ||
+      nextIndex >= coreValues.length ||
+      nextIndex === activeIndex
+    ) {
+      return;
+    }
+    setPreviousIndex(activeIndex);
+    setActiveIndex(nextIndex);
+  }
+
+  const activeTitle = getCoreValueTitle(activeIndex);
+  const activeDescription = getCoreValueDescription(activeIndex);
+
+  return (
+    <section
+      aria-labelledby="values-title"
+      className="values section section--dark"
+      id="commitment"
+    >
+      <div className="values__intro">
+        <div className="section-heading section-heading--light" data-reveal>
+          <span className="pill-label pill-label--light">Our commitment</span>
+          <h2 id="values-title">Core values</h2>
+        </div>
+      </div>
+
+      <div
+        className={`values__stage${isCompact ? " values__stage--compact" : ""}`}
+        data-reveal
+        ref={stageRef}
+      >
+        {coreValues.map((value, valueIndex) => {
+          const currentPose = isCompact
+            ? currentCompactPoses.find(
+                (pose) => pose.valueIndex === valueIndex,
+              )
+            : currentDesktopPoses[valueIndex];
+          const previousPose = isCompact
+            ? previousCompactPoses.find(
+                (pose) => pose.valueIndex === valueIndex,
+              )
+            : previousDesktopPoses[valueIndex];
+          const isVisible =
+            currentPose !== undefined &&
+            ("visible" in currentPose ? currentPose.visible : true);
+          const wasVisible =
+            previousPose !== undefined &&
+            ("visible" in previousPose ? previousPose.visible : true);
+          const isEntering = !wasVisible && isVisible;
+          const pose = isVisible
+            ? currentPose
+            : wasVisible
+              ? previousPose
+              : currentPose ?? previousPose;
+          const x = pose?.x ?? 0;
+          const y = pose?.y ?? 0;
+          const zIndex = isVisible
+            ? valueIndex === activeIndex
+              ? 20
+              : 12 - getCircularDistance(valueIndex, activeIndex)
+            : wasVisible
+              ? 12 - getCircularDistance(valueIndex, previousIndex)
+              : 0;
+
+          return (
+            <article
+              aria-hidden="true"
+              className={`value-card${valueIndex === 0 ? " value-card--quality" : ""}${valueIndex === activeIndex ? " value-card--active" : ""}${
+                isEntering ? " value-card--entering" : ""
+              }`}
+              key={value.title}
+              style={{
+                opacity: isVisible ? 1 : 0,
+                width: 300 * stageScale,
+                height: 183 * stageScale,
+                transform: `translate3d(${x * stageScale}px, ${y * stageScale}px, 0)`,
+                zIndex,
+              }}
+            >
+              <span
+                className="value-card__number"
+                style={{
+                  fontSize: Math.max(
+                    7,
+                    16 * stageScale,
+                    9 * compactTextScale,
+                  ),
+                }}
+              >
+                {String(valueIndex + 1).padStart(2, "0")}
+              </span>
+              <div className="value-card__copy">
+                <h3 style={{ fontSize: Math.max(10, 30 * stageScale) }}>
+                  {getCoreValueTitle(valueIndex)}
+                </h3>
+                <p
+                  style={{
+                    fontSize: Math.max(
+                      7,
+                      14 * stageScale,
+                      9 * compactTextScale,
+                    ),
+                  }}
+                >
+                  {value.description}
+                </p>
+              </div>
+            </article>
+          );
+        })}
+
+        <div className="values__footer">
+          <div aria-hidden="true" className="values__position">
+            <span className="values__number-stack">
+              <span
+                className="values__current-number"
+                key={`current-${activeIndex}`}
+              >
+                {String(activeIndex + 1).padStart(2, "0")}
+              </span>
+              {previousIndex !== activeIndex && (
+                <span
+                  className="values__current-number values__current-number--leaving"
+                  key={`previous-${previousIndex}`}
+                >
+                  {String(previousIndex + 1).padStart(2, "0")}
+                </span>
+              )}
+            </span>
+            <span className="values__total">of {coreValues.length}</span>
+          </div>
+
+          <div className="values__controls">
+            <button
+              aria-label="Previous core value"
+              className="round-control"
+              disabled={activeIndex === 0}
+              onClick={() => selectValue(activeIndex - 1)}
+              type="button"
+            >
+              <ArrowIcon direction="left" />
+            </button>
+            <div aria-hidden="true" className="value-dots">
+              {coreValues.map((value, index) => (
+                <span
+                  className={`value-dot${index === activeIndex ? " value-dot--active" : ""}${index === 6 && activeIndex === 6 ? " value-dot--last" : ""}`}
+                  key={value.title}
+                />
+              ))}
+            </div>
+            <button
+              aria-label="Next core value"
+              className="round-control"
+              disabled={activeIndex === coreValues.length - 1}
+              onClick={() => selectValue(activeIndex + 1)}
+              type="button"
+            >
+              <ArrowIcon />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        aria-atomic="true"
+        aria-live="polite"
+        className="values__announcement"
+        role="status"
+      >
+        {`${activeTitle}. ${activeDescription} ${activeIndex + 1} of ${
+          coreValues.length
+        }.`}
+      </div>
+    </section>
+  );
+}
 
 function ArrowIcon({ direction = "right" }: { direction?: "left" | "right" }) {
   return (
@@ -166,52 +556,59 @@ function AvailabilityBadge({
   );
 }
 
-function AboutFacts() {
-  const factsRef = useRef<HTMLDivElement>(null);
-  const [hasStarted, setHasStarted] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  const [progress, setProgress] = useState(() => (hasStarted ? 1 : 0));
+function useStatsItemVisibility<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  const [hasEntered, setHasEntered] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !("IntersectionObserver" in window)
+    );
+  });
+  const [shouldAnimate, setShouldAnimate] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return (
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      "IntersectionObserver" in window
+    );
+  });
 
   useEffect(() => {
-    const facts = factsRef.current;
-    if (!facts) return;
+    const target = ref.current;
+    if (!target) return;
 
     const motionQuery = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     );
+    let observer: IntersectionObserver | null = null;
+    let hasStarted = false;
+    const showImmediately = () => {
+      hasStarted = true;
+      observer?.disconnect();
+      setHasEntered(true);
+      setShouldAnimate(false);
+    };
+
     if (motionQuery.matches || !("IntersectionObserver" in window)) {
-      setHasStarted(true);
-      setProgress(1);
+      showImmediately();
       return;
     }
 
-    let frame = 0;
-    let started = false;
-    let observer: IntersectionObserver | null = null;
     const startAnimation = () => {
-      if (started) return;
-      started = true;
-      setHasStarted(true);
-      observer?.disconnect();
-      const startTime = performance.now();
-      const animate = (now: number) => {
-        const t = Math.min((now - startTime) / 750, 1);
-        setProgress(1 - Math.pow(1 - t, 3));
-        if (t < 1) {
-          frame = window.requestAnimationFrame(animate);
-        }
-      };
-
-      frame = window.requestAnimationFrame(animate);
+      if (hasStarted) return;
+      hasStarted = true;
+      observer?.unobserve(target);
+      setHasEntered(true);
+      setShouldAnimate(true);
     };
     observer = new IntersectionObserver(
       (entries) => {
         if (
           entries.some(
-            (entry) => entry.isIntersecting && entry.intersectionRatio >= 0.2,
+            (entry) =>
+              entry.target === target &&
+              entry.isIntersecting &&
+              entry.intersectionRatio >= 0.2,
           )
         ) {
           startAnimation();
@@ -220,16 +617,7 @@ function AboutFacts() {
       { threshold: 0.2 },
     );
 
-    const handleMotionChange = (event: MediaQueryListEvent) => {
-      if (!event.matches) return;
-      started = true;
-      window.cancelAnimationFrame(frame);
-      observer?.disconnect();
-      setHasStarted(true);
-      setProgress(1);
-    };
-
-    const rect = facts.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
     const visibleWidth = Math.max(
       0,
       Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0),
@@ -246,51 +634,107 @@ function AboutFacts() {
     if (isAlreadyVisible) {
       startAnimation();
     } else {
-      observer.observe(facts);
+      observer.observe(target);
     }
+
+    const handleMotionChange = (event: MediaQueryListEvent) => {
+      if (event.matches) showImmediately();
+    };
     motionQuery.addEventListener("change", handleMotionChange);
 
     return () => {
       observer?.disconnect();
       motionQuery.removeEventListener("change", handleMotionChange);
-      window.cancelAnimationFrame(frame);
     };
   }, []);
 
-  const establishedYear = Math.round(2011 * progress);
-  const divisionCount = String(Math.round(6 * progress)).padStart(2, "0");
-  const coreValueCount = String(Math.round(7 * progress)).padStart(2, "0");
+  return { ref, hasEntered, shouldAnimate };
+}
+
+function useCountUp(
+  target: number,
+  hasEntered: boolean,
+  shouldAnimate: boolean,
+) {
+  const [value, setValue] = useState(() => {
+    if (typeof window === "undefined") return target;
+    return (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !("IntersectionObserver" in window)
+    )
+      ? target
+      : 0;
+  });
+
+  useEffect(() => {
+    if (!hasEntered) return;
+    if (!shouldAnimate) {
+      setValue(target);
+      return;
+    }
+
+    const startTime = performance.now();
+    let frame = 0;
+    const animate = (now: number) => {
+      const progress = Math.min((now - startTime) / 1600, 1);
+      setValue(Math.round(target * progress));
+      if (progress < 1) {
+        frame = window.requestAnimationFrame(animate);
+      }
+    };
+
+    frame = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frame);
+  }, [hasEntered, shouldAnimate, target]);
+
+  return value;
+}
+
+function AboutFacts() {
+  const established = useStatsItemVisibility<HTMLElement>();
+  const divisions = useStatsItemVisibility<HTMLElement>();
+  const coreValuesFact = useStatsItemVisibility<HTMLElement>();
+  const serviceArea = useStatsItemVisibility<HTMLElement>();
+  const establishedYear = useCountUp(
+    2011,
+    established.hasEntered,
+    established.shouldAnimate,
+  );
+  const divisionCount = String(
+    useCountUp(6, divisions.hasEntered, divisions.shouldAnimate),
+  ).padStart(2, "0");
+  const coreValueCount = String(
+    useCountUp(7, coreValuesFact.hasEntered, coreValuesFact.shouldAnimate),
+  ).padStart(2, "0");
 
   return (
-    <div
-      aria-label="Company facts"
-      className="about__facts"
-      data-reveal
-      data-stats-animated={hasStarted ? "true" : undefined}
-      ref={factsRef}
-    >
-      <article className="fact">
+    <div aria-label="Company facts" className="about__facts">
+      <article className="fact" ref={established.ref}>
         <span aria-label="2011 E.C." className="fact__value">
           {establishedYear} E.C.
         </span>
         <h3>Established</h3>
         <p>Addis Ababa, Ethiopia</p>
       </article>
-      <article className="fact">
+      <article className="fact" ref={divisions.ref}>
         <span aria-label="06" className="fact__value">
           {divisionCount}
         </span>
         <h3>Service divisions</h3>
         <p>Building, infrastructure, earthwork, and rental</p>
       </article>
-      <article className="fact">
+      <article className="fact" ref={coreValuesFact.ref}>
         <span aria-label="07" className="fact__value">
           {coreValueCount}
         </span>
         <h3>Core values</h3>
         <p>Quality, safety, and responsible delivery</p>
       </article>
-      <article className="fact fact--location">
+      <article
+        className="fact fact--location"
+        data-stats-animated={serviceArea.hasEntered ? "true" : undefined}
+        ref={serviceArea.ref}
+      >
         <span className="fact__value fact__value--reveal">
           <span>Ethiopia</span>
         </span>
@@ -358,8 +802,6 @@ function App() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [contentLoading, setContentLoading] = useState(true);
   const [contentError, setContentError] = useState<string | null>(null);
-  const [activeValue, setActiveValue] = useState(0);
-  const [openService, setOpenService] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [testimonialPage, setTestimonialPage] = useState(0);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -437,16 +879,6 @@ function App() {
     testimonialPage * 3 + 3,
   );
   const testimonialPageCount = Math.ceil(testimonials.length / 3);
-  const previousValue =
-    getCoreValue((activeValue - 1 + coreValues.length) % coreValues.length);
-  const currentValue = getCoreValue(activeValue);
-  const nextValue = getCoreValue((activeValue + 1) % coreValues.length);
-
-  function moveValue(direction: -1 | 1) {
-    setActiveValue(
-      (current) => (current + direction + coreValues.length) % coreValues.length,
-    );
-  }
 
   function handleNavClick() {
     setMenuOpen(false);
@@ -504,12 +936,11 @@ function App() {
               </a>
             ))}
             <LinkedInIconLink
-              href="#"
               label="LinkedIn"
               onClick={handleNavClick}
             />
           </nav>
-          <LinkedInIconLink href="#" />
+          <LinkedInIconLink />
         </div>
       </header>
 
@@ -544,14 +975,7 @@ function App() {
               <CTAButtons workHref="#contact" whatsAppHref={whatsappHref} />
             </div>
           </div>
-          <a className="hero__scroll" href="#about">
-            <span>Scroll to discover</span>
-            <span aria-hidden="true" className="hero__scroll-line" />
-          </a>
         </div>
-        <span aria-hidden="true" className="hero__image-caption">
-          Illustrative construction imagery
-        </span>
       </section>
 
       <main>
@@ -574,17 +998,6 @@ function App() {
           </div>
 
           <AboutFacts />
-
-          <div className="about__management" data-reveal>
-            <span>Management</span>
-            <p>
-              Engineer Abele Mesfin Gebre <i /> Samirawite
-            </p>
-            <small>
-              General Manager <i /> Deputy General Manager, Finance and Human
-              Resources Manager
-            </small>
-          </div>
         </section>
 
         <section
@@ -598,64 +1011,7 @@ function App() {
             <p>Find the service that fits the needs of your project.</p>
           </div>
 
-          <div className="services__layout" data-reveal>
-            <div className="services__visual">
-              <img
-                alt="Construction activity on a building site; illustrative photography"
-                loading="lazy"
-                src="/media/construction-site.jpg"
-              />
-              <div className="services__visual-copy">
-                <span>Illustrative imagery</span>
-                <strong>Building for what comes next.</strong>
-              </div>
-            </div>
-            <div className="service-list">
-              {services.map((service, index) => {
-                const expanded = openService === service.slug;
-                const panelId = `service-${service.slug}`;
-                return (
-                  <article
-                    className={`service-row${expanded ? " service-row--open" : ""}`}
-                    key={service.slug}
-                  >
-                    <button
-                      aria-controls={panelId}
-                      aria-expanded={expanded}
-                      className="service-row__trigger"
-                      onClick={() =>
-                        setOpenService(expanded ? null : service.slug)
-                      }
-                      type="button"
-                    >
-                      <span className="service-row__number">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <span>{service.title}</span>
-                      <PlusIcon expanded={expanded} />
-                    </button>
-                    <div
-                      className="service-row__panel"
-                      hidden={!expanded}
-                      id={panelId}
-                    >
-                      <p>{service.summary}</p>
-                      <ul>
-                        {service.items.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </article>
-                );
-              })}
-              <div className="supply-note">
-                <span className="supply-note__label">Additional capability</span>
-                <h3>{additionalCapability.title}</h3>
-                <p>{additionalCapability.summary}</p>
-              </div>
-            </div>
-          </div>
+          <ServicesSelector />
         </section>
 
         <section
@@ -770,91 +1126,10 @@ function App() {
           </div>
         </section>
 
-        <section
-          aria-labelledby="values-title"
-          className="values section section--dark"
-          id="commitment"
-        >
-          <div className="section-heading section-heading--light" data-reveal>
-            <span className="pill-label pill-label--light">Our commitment</span>
-            <h2 id="values-title">Core values</h2>
-          </div>
-
-          <div className="values__stage" data-reveal>
-            <article aria-hidden="true" className="value-preview value-preview--left">
-              <span>{String(activeValue === 0 ? coreValues.length : activeValue).padStart(2, "0")}</span>
-              <h3>{previousValue.title}</h3>
-              <p>{previousValue.description}</p>
-            </article>
-            <article
-              aria-live="polite"
-              className="value-feature"
-              key={currentValue.title}
-            >
-              <span className="value-feature__count">
-                {String(activeValue + 1).padStart(2, "0")}
-                <small>of {String(coreValues.length).padStart(2, "0")}</small>
-              </span>
-              <div>
-                <h3>{currentValue.title}</h3>
-                <p>{currentValue.description}</p>
-              </div>
-            </article>
-            <article aria-hidden="true" className="value-preview value-preview--right">
-              <span>
-                {String((activeValue + 1) % coreValues.length + 1).padStart(2, "0")}
-              </span>
-              <h3>{nextValue.title}</h3>
-              <p>{nextValue.description}</p>
-            </article>
-          </div>
-
-          <div className="values__controls">
-            <button
-              aria-label="Previous core value"
-              className="round-control"
-              onClick={() => moveValue(-1)}
-              type="button"
-            >
-              <ArrowIcon direction="left" />
-            </button>
-            <div aria-label="Choose a core value" className="value-dots">
-              {coreValues.map((value, index) => (
-                <button
-                  aria-current={index === activeValue ? "true" : undefined}
-                  aria-label={`Show ${value.title}`}
-                  className={`value-dot${index === activeValue ? " value-dot--active" : ""}`}
-                  key={value.title}
-                  onClick={() => setActiveValue(index)}
-                  type="button"
-                />
-              ))}
-            </div>
-            <button
-              aria-label="Next core value"
-              className="round-control"
-              onClick={() => moveValue(1)}
-              type="button"
-            >
-              <ArrowIcon />
-            </button>
-          </div>
-        </section>
+        <CoreValuesCarousel />
 
         <section aria-label="Client logos" className="clients">
-          <div className="clients__inner">
-            <p>Client logos</p>
-            <div className="clients__placeholder">
-              <span className="clients__mark" aria-hidden="true">
-                <span />
-                <span />
-              </span>
-              <span>
-                Approved client identity assets will be added here when
-                available.
-              </span>
-            </div>
-          </div>
+          <ClientLogoMarquee logos={clientLogos} />
         </section>
 
         <section
@@ -1252,7 +1527,8 @@ function ContactForm() {
         <div aria-label="Spam protection" className="turnstile-slot" ref={turnstileRef} />
       ) : (
         <p className="form-note">
-          Spam verification will be enabled when this site is configured.
+          This preview cannot send inquiries yet. Please call or message us on
+          WhatsApp instead.
         </p>
       )}
       {turnstileError && (
@@ -1271,8 +1547,9 @@ function ContactForm() {
         </p>
       )}
       <button
+        aria-busy={submitting ? "true" : undefined}
         className="button button--green contact-form__submit"
-        disabled={submitting}
+        disabled={submitting || !turnstileSiteKey}
         type="submit"
       >
         {submitting ? "Sending…" : "Send inquiry"} <ArrowIcon />

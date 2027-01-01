@@ -15,6 +15,14 @@
 
 The selected Figma frame uses a near-black hero with construction photography, compact overlay navigation, bright green actions, and a large sans-serif headline. White and warm-gray editorial sections alternate with a dark core-values feature. Images are prominent, corners stay restrained, and section transitions rely on contrast and whitespace rather than decorative chrome. The desktop layout uses paired text/image compositions and broad content bands; smaller screens stack those compositions while keeping the same contrast and hierarchy.
 
+### Contrast and hierarchy rules
+
+- Keep the page palette to charcoal/near-black, white and neutral grays, and the existing brand-green ramp. Do not introduce new hue families; keep any existing third-party brand colors confined to their branded icon state.
+- Meet WCAG AA: at least 4.5:1 for normal text and 3:1 for large text and meaningful non-text controls. Check actual foreground/background pairs, not color tokens in isolation.
+- Keep the navbar and logo visually continuous with the hero: no default header background or scrim. Activate dark glass only when the Available for work badge reaches the header on scroll; use a `rgba(26, 26, 26, 0.69)` fill and `1.4px` backdrop blur for scrolled and open-menu states. Keep white links legible over photography with the existing hero image treatment and restrained text/icon shadows, not a top-state bar.
+- Keep header links at least 12px and semibold, with a clear size/weight step from the brand mark. Keep active navigation square-cornered and green-on-dark; preserve the solid green WhatsApp action as the most prominent colored CTA.
+- Keep the availability badge legible over hero image crops with restrained tracking and a dark backing, without a white outline. Omit hero corner labels so the hero stays focused on its message and actions. Keep the hero Work with us CTA borderless.
+
 ### Reference viewports
 
 - Desktop: 1440 x 1024 frame
@@ -25,11 +33,12 @@ The selected Figma frame uses a near-black hero with construction photography, c
 ### Layout
 
 - Dark split hero, with headline and actions on the left and construction imagery on the right.
-- About section with concise company history, image, management, and verified company facts.
-- About image marquee: linear desktop loop pauses on hover; at widths below 770px, show a one-image carousel spanning the about text width. Borderless company facts animate once at 20% viewport visibility: counters use a synced 750ms ease-out, while the Ethiopia reveal uses a 650ms transition after a 100ms delay. Reduced-motion users see final values immediately.
-- Services section with a large image and expandable service list.
+- About section with concise company history, image, and verified company facts.
+- About image marquee: linear desktop loop pauses on hover; at widths below 770px, show a one-image carousel spanning the about text width. Borderless company facts trigger independently once each fact is at least 20% visible: `2011 E.C.`, `06`, and `07` count up over 1,600ms at a steady linear pace, while Ethiopia uses its own 700ms bottom-up clipped reveal. Reduced-motion users see final values immediately.
+- Services section with a fixed-ratio photo and a single-open, six-row accordion. Use the existing service copy, crossfade the photo on selection, size expanded rows to their content below 1100px, and respect reduced motion. At tablet and mobile widths, place service details before the photo; keep the image free of overlay copy.
 - Project cards populated only from published API records; show a content placeholder when no verified projects exist.
-- Dark core-values carousel, followed by client identity and testimonial sections.
+- Dark core-values carousel, followed by client identity and testimonial sections. At every viewport, keep its card cluster, current-position readout, and arrow/dot controls in that order inside the dark stage; never place the controls beside the heading or above the cards.
+- Client identity marquee: use the supplied six-logo sequence in its approved order on a 260px light-gray band, centered in a 180px row with 40px gaps. Normalize visible logo height while preserving each mark's proportions, without equal-width tiles. Use a seamless 45px/s transform loop that pauses only while a logo mark is hovered, and render one static wrapping copy without clipping for reduced-motion preferences. Use the transparent Huang Main asset for the browser-tab favicon, not as a client logo.
 - FAQ accordion and dark contact panel with a validated contact form.
 - Footer with verified address, phone, and registration references.
 - Mobile stacking: navigation collapses, content precedes media where useful, cards become vertical, and the footer becomes sequential.
@@ -83,9 +92,11 @@ The accent is sampled from the Figma reference; confirm it against exact source 
 - Secondary CTA: transparent surface with a 1px light border.
 - Icon controls: compact, circular or square, minimum 44px touch target.
 - Cards: flat or lightly elevated, strong image crop, 8-12px radius.
+- Core Values cards: each card uses a `rgba(26, 26, 26, 0.69)` fill, 22px radius, 1.4px backdrop blur, inset dark stroke, and `0 12px 32px -6px rgba(0, 0, 0, 0.5)` shadow; keep text opaque and the carousel backdrop `#101014`.
 - Tablet/mobile work CTA: 181 x 54 px glass pill with a right-to-left circular white sweep, stationary dual-tone label, and rotating arrow; use over a dark surface for contrast.
-- Form fields: light surface, 1px line, 48px minimum height, clear focus/error states.
+- Form fields: light surface, 1px line, 48px minimum height, clear focus/error states. If Turnstile is unavailable in a preview, explain that inquiries cannot be sent, disable submission, and offer the verified phone/WhatsApp routes.
 - Navigation: full-width fixed bar transparent at the top and ink-glass once the hero badge nears the header; opening the tablet/mobile menu gives the full-width bar and edge-to-edge, full-height dropdown a matching ink-glass surface without dividers. Use sharp-corner links in every menu state and a green hash-active link, collapse the wordmark and subtly scale the logo mark while open, keep LinkedIn in the desktop bar, and move it into the dropdown at tablet/mobile widths.
+- Only make LinkedIn actionable when a verified profile URL is available; otherwise keep the brand mark visible without a placeholder destination.
 
 ### Motion
 
